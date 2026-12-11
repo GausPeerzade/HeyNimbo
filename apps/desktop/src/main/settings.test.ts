@@ -20,3 +20,15 @@ describe('answer style setting', () => {
     expect(() => parseSettings(rest, true)).toThrow('Invalid answer style.')
   })
 })
+
+describe('speaking speed setting', () => {
+  it('defaults to the natural pace', () => {
+    expect(DEFAULT_SETTINGS.speechRate).toBe(1)
+    expect(parseSettings({}).speechRate).toBe(1)
+  })
+
+  it('accepts only the offered speeds', () => {
+    for (const rate of [0.75, 1, 1.25, 1.5]) expect(parseSettings(complete({ speechRate: rate }), true).speechRate).toBe(rate)
+    for (const rate of [0, 2, 1.1, '1']) expect(() => parseSettings(complete({ speechRate: rate }), true)).toThrow('Invalid speech rate.')
+  })
+})

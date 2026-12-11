@@ -97,7 +97,8 @@ async function approve(approval: Approval, signal: AbortSignal, home: () => Brow
 function startTalking(key: string | undefined, agent: NimboAgent, notch: BrowserWindow, overlays: OverlayManager, audio: AudioWindow, shell: AppShell, connections: Connections, reconnect: () => void): TalkSession {
   const voice = connections.voiceEngine
   const ears = voice.engine === 'openai' && key ? new Ears(key) : voice.engine === 'builtin' ? new BuiltInEars() : undefined
-  const mouth = voice.engine === 'openai' && key ? new Mouth(key, shell.settings.get().voice) : voice.engine === 'builtin' ? new BuiltInMouth(audio) : undefined
+  const { voice: speaker, speechRate } = shell.settings.get()
+  const mouth = voice.engine === 'openai' && key ? new Mouth(key, speaker, undefined, speechRate) : voice.engine === 'builtin' ? new BuiltInMouth(audio, speechRate) : undefined
   const session = new TalkSession({
     agent, design: designModel, answer: () => connections.answer(),
     conversations: shell.conversations,
@@ -115,7 +116,7 @@ function startTalking(key: string | undefined, agent: NimboAgent, notch: Browser
     capture: captureCursorDisplay,
     pointing: { trail: () => overlays.takeTrail(), closeUp: captureCloseUp, captureAt: captureDisplayAt },
     canvas: cursorCanvas,
-    preferences: () => ({ answerStyle: shell.settings.get().answerStyle }),
+    preferences: () => { const { answerStyle, speechRate } = shell.settings.get(); return { answerStyle, speechRate } },
     onStatus: (label) => { shell.setStatus(label); sendNotchStatus(notch, label ? { kind: 'active', label } : restingStatus()) },
     drawing: {
       draw: (marks, durationMs, space) => overlays.drawBeat(marks, durationMs, space),
@@ -184,7 +185,7 @@ if (ownsInstance) app.whenReady().then(async () => {
     settingsChanged: (settings, previous) => {
       setNotchVisibility(notch, settings.showNotch)
       audio.send({ kind: 'mute', muted: settings.muted })
-      if (settings.voice !== previous.voice || JSON.stringify(settings.connection) !== JSON.stringify(previous.connection)) reconnect()
+      if (settings.voice !== previous.voice || settings.speechRate !== previous.speechRate || JSON.stringify(settings.connection) !== JSON.stringify(previous.connection)) reconnect()
     },
     permissions: () => ({
       microphone: microphoneAccessStatus(),

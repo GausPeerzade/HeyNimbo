@@ -70,7 +70,7 @@ export type VoiceCommand =
   /** `line` numbers each spoken sentence so its start can be reported. */
   | { kind: 'play'; line: number; pcm: Uint8Array }
   /** Local system speech, queued with the same sentence playback events. */
-  | { kind: 'systemSpeak'; line: number; text: string; language?: string }
+  | { kind: 'systemSpeak'; line: number; text: string; language?: string; rate?: number }
   /** A soft pencil sound while ink is drawn. */
   | { kind: 'scribble'; durationMs: number }
   /** No more audio for this answer; report when it has finished playing. */

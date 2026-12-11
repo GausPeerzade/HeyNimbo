@@ -37,7 +37,7 @@ function toggle(key: 'openAtLogin' | 'showMenuBar' | 'showNotch' | 'muted' | 'sa
   input.type = 'checkbox'; input.name = key; input.id = key; input.checked = Boolean(snapshot?.settings[key]); input.onchange = () => { void update({ [key]: input.checked }) }
   row.append(text, input); groupTarget.append(row)
 }
-function select<T extends 'voice' | 'retention' | 'answerStyle'>(key: T, label: string, options: Array<[string, AppSettings[T]]>): void {
+function select<T extends 'voice' | 'retention' | 'speechRate' | 'answerStyle'>(key: T, label: string, options: Array<[string, AppSettings[T]]>): void {
   const row = element('label', 'row'), input = element('select')
   input.name = key; input.id = key
   for (const [text, value] of options) { const option = element('option', '', text); option.value = String(value); option.selected = value === snapshot?.settings[key]; input.append(option) }
@@ -88,6 +88,7 @@ function render(): void {
       const voice = snapshot.connection?.voice
       value('Engine', voice === 'OpenAI' ? 'OpenAI' : voice === 'Built into your Mac' ? 'Mac speech' : 'Not available')
       if (voice === 'OpenAI') select('voice', 'Voice', [['Marin', 'marin'], ['Cedar', 'cedar'], ['Alloy', 'alloy'], ['Coral', 'coral']])
+      select('speechRate', 'Speaking speed', [['Slower', 0.75], ['Normal', 1], ['Faster', 1.25], ['Fastest', 1.5]])
       toggle('muted', 'Mute')
       if (snapshot.connection?.voiceReason) explanation(snapshot.connection.voiceReason)
       if (snapshot.connection?.needsSpeechPermission) {
