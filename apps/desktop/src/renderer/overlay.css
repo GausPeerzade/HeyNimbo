@@ -100,3 +100,23 @@ html, body { margin: 0; width: 100%; height: 100%; background: transparent; over
 #caption.fading { opacity: 0; }
 #caption[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { #caption { transition: none; } }
+
+/* Follow-up questions offered after an answer, where the caption was; a lingering caption moves up. */
+#suggestions {
+  position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%);
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: max-content; max-width: min(760px, calc(100% - 96px));
+}
+#suggestions[hidden] { display: none; }
+#suggestions button {
+  pointer-events: auto; max-width: 100%; padding: 7px 14px; border: 0; border-radius: 999px; cursor: pointer;
+  background: color-mix(in srgb, var(--ui-surface) 88%, transparent); color: var(--ui-text);
+  font: 500 13px/1.3 -apple-system, "Segoe UI", sans-serif; text-align: center; overflow-wrap: anywhere;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--shadow) 28%, transparent);
+  transition: background-color 120ms ease-out; animation: chip-in 180ms ease-out backwards;
+}
+#suggestions button:nth-child(2) { animation-delay: 60ms; }
+#suggestions button:nth-child(3) { animation-delay: 120ms; }
+#suggestions button:hover { background: color-mix(in srgb, var(--ui-surface) 97%, transparent); }
+#suggestions button:active { transform: scale(0.97); }
+body.suggesting #caption { bottom: 112px; }
+@media (prefers-reduced-motion: reduce) { #suggestions button { animation: none; transition: none; } #suggestions button:active { transform: none; } }

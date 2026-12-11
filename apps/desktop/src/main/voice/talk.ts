@@ -57,6 +57,8 @@ export interface TalkDeps {
     answerDone(): void
     /** Shows the sentence being spoken as a caption on the drawing's display; empty text hides it. */
     caption?(text: string, space: CaptureSpace | undefined): void
+    /** Offers follow-up questions once the answer is done; an empty list hides them. */
+    suggest?(items: string[], space: CaptureSpace | undefined): void
   }
 }
 
@@ -343,6 +345,7 @@ export class TalkSession {
     }
     if (turn.abort.signal.aborted) return
     beats.flush().forEach(say)
+    if (beats.suggestions.length) { turn.scene.suggestions = [...beats.suggestions]; turn.dirty = true }
     this.flush(turn)
     await speech
     // A model still building keeps the answer open, so Stop still ends it and the drawing isn't offered to clear.
@@ -399,6 +402,7 @@ export class TalkSession {
     if (this.turn !== turn) return
     this.turn = undefined
     this.deps.drawing.caption?.('', turn.space)
+    if (turn.scene.suggestions?.length) this.deps.drawing.suggest?.(turn.scene.suggestions, turn.space)
     this.polishing = turn
     this.saveOutcome(turn, 'complete')
     if (turn.releasedAt !== undefined && turn.marks.size > 0) {

@@ -18,7 +18,7 @@ let emptyKey = '', renderedId: string | null = null, renameId = ''
 let composerId: string | null = null
 const drafts = new Map<string, string>(), scrollPositions = new Map<string, number>()
 const time = (date: number): string => new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(date)
-const turnTranscript = new TurnTranscript(transcript)
+const turnTranscript = new TurnTranscript(transcript, text => { if (!snapshot?.busy) void request({ kind: 'ask', question: text }) })
 const jump = document.getElementById('jump') as HTMLButtonElement
 /** Offered whenever the newest messages are out of view, so a long answer never streams unseen. */
 function updateJump(): void { jump.hidden = transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 100 }

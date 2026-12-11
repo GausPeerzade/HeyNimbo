@@ -83,3 +83,35 @@ describe('card commands', () => {
     expect(marks.map(mark => mark.kind)).toEqual(['card', 'step'])
   })
 })
+
+describe('follow-up suggestions', () => {
+  function suggestions(answer: string): { parser: BeatParser; sentences: string[]; marks: Mark[]; dropped: string[] } {
+    const dropped: string[] = []
+    const parser = new BeatParser(SCREEN, undefined, line => dropped.push(line))
+    const beats = [...parser.push(answer), ...parser.flush()]
+    return { parser, dropped, marks: beats.flatMap(beat => beat.marks), sentences: beats.flatMap(beat => beat.sentence ? [beat.sentence] : []) }
+  }
+
+  it('collects @next lines without speaking or drawing them', () => {
+    const { parser, sentences, marks } = suggestions('The Save button is top right.\n@point 1300 40 "Save"\nIt keeps your draft.\n@next "How do I autosave?"\n@next "Where do drafts go?"\n')
+    expect(parser.suggestions).toEqual(['How do I autosave?', 'Where do drafts go?'])
+    expect(sentences.join(' ')).not.toContain('autosave')
+    expect(marks.map(mark => mark.kind)).toEqual(['point'])
+  })
+
+  it('keeps at most three, skips repeats and drops ones too long to be a button', () => {
+    const { parser, dropped } = suggestions([
+      'Done.',
+      '@next "One"', '@next "one"', '@next "Two"', '@next "' + 'x'.repeat(61) + '"', '@next "Three"', '@next "Four"', '@next ""',
+    ].join('\n'))
+    expect(parser.suggestions).toEqual(['One', 'Two', 'Three'])
+    expect(dropped).toHaveLength(4)
+  })
+
+  it('does not count suggestions against the drawing budget', () => {
+    const lines = Array.from({ length: 20 }, (_, i) => `@dot ${10 + i} 10 2`)
+    const { marks, parser } = suggestions(['Dots.', ...lines, '@next "More dots"', '@dot 200 200 2'].join('\n'))
+    expect(marks).toHaveLength(20)
+    expect(parser.suggestions).toEqual(['More dots'])
+  })
+})
