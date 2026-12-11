@@ -19,6 +19,15 @@ let composerId: string | null = null
 const drafts = new Map<string, string>(), scrollPositions = new Map<string, number>()
 const time = (date: number): string => new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(date)
 const turnTranscript = new TurnTranscript(transcript)
+const jump = document.getElementById('jump') as HTMLButtonElement
+/** Offered whenever the newest messages are out of view, so a long answer never streams unseen. */
+function updateJump(): void { jump.hidden = transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 100 }
+transcript.addEventListener('scroll', updateJump, { passive: true })
+jump.onclick = () => {
+  transcript.scrollTo({ top: transcript.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  // The button hides once the bottom is in view, so keep keyboard focus somewhere real.
+  transcript.focus({ preventScroll: true })
+}
 
 function row(c: Conversation, hit?: SearchHit): HTMLButtonElement {
   const node = button('', () => { void request({ kind: 'open', id: c.id, turnId: hit?.turnId }) }, 'conversation')
@@ -69,7 +78,7 @@ function renderTranscript(s: AppSnapshot): void {
     if (emptyKey) { transcript.replaceChildren(); emptyKey = '' }
     turnTranscript.render(s.turns, s.activeTurnId)
   }
-  requestAnimationFrame(() => { transcript.scrollTop = changedConversation ? scrollPositions.get(s.currentId ?? '') ?? 0 : nearBottom ? transcript.scrollHeight : oldScroll })
+  requestAnimationFrame(() => { transcript.scrollTop = changedConversation ? scrollPositions.get(s.currentId ?? '') ?? 0 : nearBottom ? transcript.scrollHeight : oldScroll; updateJump() })
 }
 function syncComposer(s: AppSnapshot): void {
   if (composerId === s.currentId) return
