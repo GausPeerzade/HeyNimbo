@@ -55,6 +55,8 @@ export interface TalkDeps {
     snapshot?(id: string, space: CaptureSpace): Promise<Buffer | undefined>
     /** The answer is over; offer to clear the drawing. */
     answerDone(): void
+    /** Shows the sentence being spoken as a caption on the drawing's display; empty text hides it. */
+    caption?(text: string, space: CaptureSpace | undefined): void
   }
 }
 
@@ -77,6 +79,8 @@ interface Turn {
   saveTimer?: NodeJS.Timeout
   /** Marks waiting for their sentence's audio to start, by line number. */
   readonly lines: Map<number, { marks: Mark[]; durationMs: number }>
+  /** Sentences waiting for their audio to start, shown as captions then, by line number. */
+  readonly captions: Map<number, string>
   space?: CaptureSpace
   /** 3D designs streaming for this turn; the turn stays open until they finish. */
   designs: Array<Promise<void>>
@@ -115,7 +119,7 @@ export class TalkSession {
       marks: new Map(),
       spoken: false,
       scene: { version: 1, beats: [] }, answer: '', dirty: false,
-      lines: new Map(), designs: [], held: new Map(), shown: new Set(),
+      lines: new Map(), captions: new Map(), designs: [], held: new Map(), shown: new Set(),
     }
     this.deps.audio.send({ kind: 'micStart', id })
     this.deps.onStatus('Listening…')
@@ -127,7 +131,7 @@ export class TalkSession {
     const connection = this.deps.answer?.()
     const turn: Turn = {
       id: ++this.nextId, abort: new AbortController(), connection, capture: connection?.vision === false ? Promise.resolve(undefined) : this.deps.capture(), marks: new Map(),
-      spoken: false, lines: new Map(), scene: { version: 1, beats: [] }, answer: '', dirty: false, releasedAt: performance.now(), designs: [], held: new Map(), shown: new Set(),
+      spoken: false, lines: new Map(), captions: new Map(), scene: { version: 1, beats: [] }, answer: '', dirty: false, releasedAt: performance.now(), designs: [], held: new Map(), shown: new Set(),
     }
     this.turn = turn
     try {
@@ -214,8 +218,14 @@ export class TalkSession {
         }
         return
       case 'lineScheduled': {
-        const line = turn?.lines.get(event.line)
-        if (!turn || !line) return
+        if (!turn) return
+        const caption = turn.captions.get(event.line)
+        if (caption !== undefined) {
+          turn.captions.delete(event.line)
+          setTimeout(() => { if (this.turn === turn && !turn.abort.signal.aborted) this.deps.drawing.caption?.(caption, turn.space) }, event.startsInMs)
+        }
+        const line = turn.lines.get(event.line)
+        if (!line) return
         turn.lines.delete(event.line)
         setTimeout(() => this.draw(turn, line.marks, line.durationMs), event.startsInMs)
         return
@@ -294,6 +304,7 @@ export class TalkSession {
       if (!turn.marks.has('first line')) this.mark(turn, 'first line')
       const line = ++lineNumber
       const words = sentence.split(/\s+/).length
+      turn.captions.set(line, sentence)
       if (marks.length) turn.lines.set(line, { marks, durationMs: Math.max(800, (words / (WORDS_PER_SECOND * rate)) * 1000) })
       speech = speech.then(() =>
         turn.abort.signal.aborted
@@ -368,6 +379,7 @@ export class TalkSession {
     const turn = this.turn
     if (!turn) return
     this.turn = undefined
+    try { this.deps.drawing.caption?.('', turn.space) } catch { console.warn('[talk] Could not hide the caption.') }
     try { this.saveOutcome(turn, state, error) }
     finally {
       turn.abort.abort()
@@ -386,6 +398,7 @@ export class TalkSession {
   private finish(turn: Turn): void {
     if (this.turn !== turn) return
     this.turn = undefined
+    this.deps.drawing.caption?.('', turn.space)
     this.polishing = turn
     this.saveOutcome(turn, 'complete')
     if (turn.releasedAt !== undefined && turn.marks.size > 0) {

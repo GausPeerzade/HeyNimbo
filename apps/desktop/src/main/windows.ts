@@ -276,6 +276,13 @@ export class OverlayManager {
     })
   }
 
+  /** Shows a spoken sentence as a caption on the display being drawn on (or the cursor's), and
+   *  hides it everywhere else; empty text fades every caption out. */
+  caption(text: string, space?: CaptureSpace): void {
+    const target = text ? (space && displayFor(space, screen.getAllDisplays())) || screen.getDisplayNearestPoint(screen.getCursorScreenPoint()) : undefined
+    for (const id of this.windows.keys()) this.send(id, { kind: 'caption', text: id === target?.id ? text : '' })
+  }
+
   /** A JPEG of a 3D card's model as it is drawn now, or nothing if the card is gone or the overlay doesn't answer. */
   snapshotModel(id: string, space: CaptureSpace): Promise<Buffer | undefined> {
     const display = displayFor(space, screen.getAllDisplays())

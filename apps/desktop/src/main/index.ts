@@ -123,6 +123,8 @@ function startTalking(key: string | undefined, agent: NimboAgent, notch: Browser
       prepare: (marks, space) => overlays.prepare(marks, space),
       snapshot: (id, space) => overlays.snapshotModel(id, space),
       answerDone: () => overlays.answerDone(),
+      // Hiding always goes through, so turning captions off mid-answer leaves none behind.
+      caption: (text, space) => { if (!text || shell.settings.get().captions) overlays.caption(text, space) },
     },
   })
   ears?.warm()
@@ -185,6 +187,7 @@ if (ownsInstance) app.whenReady().then(async () => {
     settingsChanged: (settings, previous) => {
       setNotchVisibility(notch, settings.showNotch)
       audio.send({ kind: 'mute', muted: settings.muted })
+      if (!settings.captions) overlays.caption('')
       if (settings.voice !== previous.voice || settings.speechRate !== previous.speechRate || JSON.stringify(settings.connection) !== JSON.stringify(previous.connection)) reconnect()
     },
     permissions: () => ({

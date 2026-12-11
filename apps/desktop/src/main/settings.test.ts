@@ -32,3 +32,15 @@ describe('speaking speed setting', () => {
     for (const rate of [0, 2, 1.1, '1']) expect(() => parseSettings(complete({ speechRate: rate }), true)).toThrow('Invalid speech rate.')
   })
 })
+
+describe('captions setting', () => {
+  it('is on by default and must be a boolean', () => {
+    expect(DEFAULT_SETTINGS.captions).toBe(true)
+    expect(parseSettings(complete({ captions: false }), true).captions).toBe(false)
+    expect(() => parseSettings(complete({ captions: 'yes' }), true)).toThrow('Invalid setting: captions.')
+  })
+
+  it('still rejects settings the app does not know', () => {
+    expect(() => parseSettings(complete({ subtitles: true }), true)).toThrow('Unknown setting.')
+  })
+})

@@ -41,6 +41,8 @@ export type OverlayCommand =
   | { kind: 'cursor'; at: OverlayRing }
   /** Push-to-talk is held: the buddy becomes an ear until it is released. */
   | { kind: 'listening'; on: boolean }
+  /** The sentence being spoken, shown as a caption at the bottom of the display; empty text fades it out. */
+  | { kind: 'caption'; text: string }
   /** The answer is done: show a small Clear button beside the drawings. */
   | { kind: 'offerClear' }
   /** Sent only by an unpackaged main process. */
