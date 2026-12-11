@@ -1,6 +1,7 @@
 import type { AppRequest, NotchEvent } from '../shared/app'
 import { parseConnectionRequest } from './provider-settings'
 import { parseSettings } from './settings'
+import { MAX_ATTACHMENT_BYTES } from './attachments'
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid request.')
@@ -28,6 +29,10 @@ export function parseAppRequest(value: unknown): AppRequest {
       shape(input, ['phase'])
       if (input.phase !== 'start' && input.phase !== 'end' && input.phase !== 'cancel') throw new Error('Invalid hold phase.')
       return { kind: 'hold', phase: input.phase }
+    case 'saveAttachment':
+      shape(input, ['name', 'data'])
+      if (!(input.data instanceof Uint8Array) || input.data.byteLength > MAX_ATTACHMENT_BYTES) throw new Error('Pasted images must be under 10 MB.')
+      return { kind: 'saveAttachment', name: text(input.name, 200, false), data: input.data }
     case 'search':
       shape(input, ['query']); return { kind: 'search', query: text(input.query, 500, false) }
     case 'contextMenu':

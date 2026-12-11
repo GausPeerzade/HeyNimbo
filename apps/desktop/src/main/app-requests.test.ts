@@ -12,3 +12,15 @@ describe('hold requests from Home', () => {
     expect(() => parseAppRequest({ kind: 'hold', phase: 'start', question: 'x' })).toThrow('Unknown request field.')
   })
 })
+
+describe('pasted images from Home', () => {
+  it('accepts bytes with a name', () => {
+    const data = new Uint8Array([1, 2, 3])
+    expect(parseAppRequest({ kind: 'saveAttachment', name: 'image.png', data })).toEqual({ kind: 'saveAttachment', name: 'image.png', data })
+  })
+
+  it('rejects text in place of bytes, and extra fields', () => {
+    expect(() => parseAppRequest({ kind: 'saveAttachment', name: 'a.png', data: 'iVBORw0' })).toThrow('under 10 MB')
+    expect(() => parseAppRequest({ kind: 'saveAttachment', name: 'a.png', data: new Uint8Array(1), path: '/etc' })).toThrow('Unknown request field.')
+  })
+})

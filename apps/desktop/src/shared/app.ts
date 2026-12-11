@@ -61,6 +61,8 @@ export type AppRequest =
   | { kind: 'ask'; question: string }
   | { kind: 'stop' }
   | { kind: 'hold'; phase: 'start' | 'end' | 'cancel' }
+  /** A pasted image with no file of its own; answered with the path it was saved to. */
+  | { kind: 'saveAttachment'; name: string; data: Uint8Array }
   | { kind: 'search'; query: string }
   | { kind: 'contextMenu'; id: string }
   | { kind: 'rename'; id: string; title: string }

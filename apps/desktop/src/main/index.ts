@@ -1,6 +1,8 @@
+import { join } from 'node:path'
 import { app, dialog, screen, type BrowserWindow } from 'electron'
 import { hasInputMonitoringAccess, hasScreenCaptureAccess, type GestureMonitor } from '@heynimbo/native'
 import { AppShell } from './app-shell'
+import { saveImageAttachment } from './attachments'
 import { NotchPeek } from './notch-peek'
 import { configureHomePreview, runHomePreview } from './home-preview'
 import { devFlag, devSetting } from './dev'
@@ -184,6 +186,7 @@ if (ownsInstance) app.whenReady().then(async () => {
       overlays.clear(); return talk.askText(question)
     },
     stop: () => { talk?.holdCancelled(); overlays.listen(false); overlays.clear() },
+    saveAttachment: (name, data) => saveImageAttachment(join(agent.workspace, 'Attachments'), name, data),
     hold: phase => {
       if (!talk || !talk.voiceAvailable) { if (phase === 'start') throw new Error(talk?.voiceUnavailableReason ?? 'The voice connection is not ready. Try again.'); return }
       holdToTalk(talk, overlays, phase)
