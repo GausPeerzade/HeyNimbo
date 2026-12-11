@@ -33,6 +33,8 @@ export interface DrawingScene {
   }>
   /** What the agent did while answering: searches, reads, edits and commands. */
   steps?: TurnStep[]
+  /** Follow-up questions the answer offered, shown as buttons once it is done. */
+  suggestions?: string[]
 }
 export interface TurnStep { label: string; state: 'running' | 'done' | 'failed' | 'stopped' }
 export interface Conversation {

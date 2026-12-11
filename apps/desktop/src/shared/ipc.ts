@@ -43,6 +43,8 @@ export type OverlayCommand =
   | { kind: 'listening'; on: boolean }
   /** The sentence being spoken, shown as a caption at the bottom of the display; empty text fades it out. */
   | { kind: 'caption'; text: string }
+  /** Follow-up questions to offer as buttons at the bottom of the display; an empty list hides them. */
+  | { kind: 'suggest'; items: string[] }
   /** The answer is done: show a small Clear button beside the drawings. */
   | { kind: 'offerClear' }
   /** Sent only by an unpackaged main process. */
@@ -58,6 +60,8 @@ export type OverlayEvent =
   /** A narrowly scoped region owns hover and, while dragging, pointer capture. */
   | { kind: 'interactiveRegion'; id: string; over: boolean; captured: boolean }
   | { kind: 'clearClicked' }
+  /** One of the offered follow-up questions was chosen. */
+  | { kind: 'followUp'; text: string }
   | { kind: 'frameTrace'; deltas: number[] }
   /** A JPEG data URL of the model on white, or nothing when the card is gone. */
   | { kind: 'modelSnapshot'; request: number; jpeg?: string }

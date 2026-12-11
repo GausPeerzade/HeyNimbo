@@ -178,6 +178,9 @@ export class OverlayManager {
 
   onStrokeStarted?: (durationMs: number) => void
   onCleared?: () => void
+  /** A follow-up question the owner chose from the ones offered. */
+  onFollowUp?: (text: string) => void
+  private offered: string[] = []
   private snapshotRequest = 0
   private readonly snapshots = new Map<number, (jpeg: Buffer | undefined) => void>()
 
@@ -198,6 +201,12 @@ export class OverlayManager {
         } else regions.delete(payload.id)
         this.interactiveRegions.set(sender[0], regions)
         sender[1].setIgnoreMouseEvents(!regions.size, { forward: true })
+      } else if (payload.kind === 'followUp') {
+        // Only a question this manager offered is asked; the renderer cannot inject one.
+        if (typeof payload.text !== 'string' || !this.offered.includes(payload.text)) return
+        this.offered = []
+        sender[1].setIgnoreMouseEvents(true, { forward: true })
+        this.onFollowUp?.(payload.text)
       } else if (payload.kind === 'clearClicked') {
         sender[1].setIgnoreMouseEvents(true, { forward: true })
         this.clear()
@@ -279,8 +288,20 @@ export class OverlayManager {
   /** Shows a spoken sentence as a caption on the display being drawn on (or the cursor's), and
    *  hides it everywhere else; empty text fades every caption out. */
   caption(text: string, space?: CaptureSpace): void {
-    const target = text ? (space && displayFor(space, screen.getAllDisplays())) || screen.getDisplayNearestPoint(screen.getCursorScreenPoint()) : undefined
+    const target = text ? this.answerDisplay(space) : undefined
     for (const id of this.windows.keys()) this.send(id, { kind: 'caption', text: id === target?.id ? text : '' })
+  }
+
+  /** Offers follow-up questions as buttons on the answer's display; an empty list hides them everywhere. */
+  suggest(items: string[], space?: CaptureSpace): void {
+    this.offered = items.slice(0, 3)
+    const target = this.offered.length ? this.answerDisplay(space) : undefined
+    for (const id of this.windows.keys()) this.send(id, { kind: 'suggest', items: id === target?.id ? this.offered : [] })
+  }
+
+  /** The display an answer is drawn on, or the cursor's when it draws nowhere. */
+  private answerDisplay(space?: CaptureSpace): Electron.Display {
+    return (space && displayFor(space, screen.getAllDisplays())) || screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
   }
 
   /** A JPEG of a 3D card's model as it is drawn now, or nothing if the card is gone or the overlay doesn't answer. */
@@ -359,6 +380,7 @@ export class OverlayManager {
     clearTimeout(this.fadeTimer)
     this.fadeTimer = setTimeout(() => {
       this.interactiveRegions.clear()
+      this.offered = []
       for (const [id, window] of this.windows) {
         window.setIgnoreMouseEvents(true, { forward: true })
         this.send(id, { kind: 'fade', from: this.cursorOnDisplay(id) })
@@ -368,6 +390,7 @@ export class OverlayManager {
 
   clear(): void {
     this.onCleared?.()
+    this.offered = []
     clearTimeout(this.fadeTimer)
     this.epoch++
     this.shown = undefined

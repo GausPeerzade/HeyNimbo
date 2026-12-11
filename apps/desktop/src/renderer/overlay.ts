@@ -33,6 +33,36 @@ function showCaption(text: string, linger = CAPTION_LINGER_MS): void {
     captionTimer = setTimeout(() => { captionLine.hidden = true; captionLine.textContent = '' }, CAPTION_FADE_MS)
   }, linger)
 }
+const suggestionRow = document.getElementById('suggestions') as HTMLDivElement
+/** Offered follow-ups go away on their own if nobody picks one. */
+const SUGGESTION_LINGER_MS = 30_000
+let suggestionTimer: ReturnType<typeof setTimeout> | undefined
+function showSuggestions(items: string[]): void {
+  hideSuggestions()
+  if (!items.length) return
+  suggestionRow.replaceChildren(...items.map((text, index) => {
+    const pill = document.createElement('button')
+    pill.type = 'button'
+    pill.textContent = text
+    wireRegion(pill, `follow-up:${index}`)
+    pill.addEventListener('click', () => {
+      hideSuggestions()
+      window.heynimbo.sendOverlayEvent({ kind: 'followUp', text })
+    })
+    return pill
+  }))
+  suggestionRow.hidden = false
+  document.body.classList.add('suggesting')
+  suggestionTimer = setTimeout(hideSuggestions, SUGGESTION_LINGER_MS)
+}
+function hideSuggestions(): void {
+  clearTimeout(suggestionTimer)
+  if (suggestionRow.hidden) return
+  suggestionRow.hidden = true
+  document.body.classList.remove('suggesting')
+  for (let index = 0; index < suggestionRow.children.length; index++) if (regions.has(`follow-up:${index}`)) reportRegion(`follow-up:${index}`, false, false)
+  suggestionRow.replaceChildren()
+}
 const scene = layer('scene')
 const cardsLayer = layer('cards', scene)
 const cardScene = new CardScene()
@@ -1006,12 +1036,16 @@ function apply(command: OverlayCommand): void {
       return offerClear()
     case 'caption':
       return showCaption(typeof command.text === 'string' ? command.text.slice(0, 600) : '')
+    case 'suggest':
+      return showSuggestions(Array.isArray(command.items) ? command.items.filter((item): item is string => typeof item === 'string' && item.length > 0).slice(0, 3).map(item => item.slice(0, 60)) : [])
     case 'listening':
       listening = command.on
+      if (listening) hideSuggestions()
       if (listening) startTrail(); else fadeTrail(TRAIL_LINGER_MS)
       return wake()
     case 'clear':
       showCaption('', 0)
+      hideSuggestions()
       hideClear()
       fadeStarted = undefined
       scene.setAttribute('opacity', '1')
@@ -1051,6 +1085,7 @@ function apply(command: OverlayCommand): void {
       return drawBeat(command.marks, command.durationMs, command.from)
     case 'fade':
       hideClear()
+      hideSuggestions()
       fadeStarted = performance.now()
       returnToCursor(command.from)
       wake()

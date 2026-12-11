@@ -125,6 +125,7 @@ function startTalking(key: string | undefined, agent: NimboAgent, notch: Browser
       answerDone: () => overlays.answerDone(),
       // Hiding always goes through, so turning captions off mid-answer leaves none behind.
       caption: (text, space) => { if (!text || shell.settings.get().captions) overlays.caption(text, space) },
+      suggest: (items, space) => overlays.suggest(items, space),
     },
   })
   ears?.warm()
@@ -214,6 +215,12 @@ if (ownsInstance) app.whenReady().then(async () => {
   overlays.onStrokeStarted = (durationMs) => audio.send({ kind: 'scribble', durationMs })
   // A cleared drawing has nothing left to polish.
   overlays.onCleared = () => talk?.stopPolish()
+  // A chosen follow-up is asked like a typed question, so it is answered aloud and saved to Home.
+  overlays.onFollowUp = (text) => {
+    if (!talk) return
+    overlays.clear()
+    try { talk.askText(text) } catch (error) { console.warn(`[follow-up] ${error instanceof Error ? error.message : String(error)}`) }
+  }
   const started = startGestures(createGesturePresenter(notch, overlays, () => talk))
   if (started.ok) {
     monitor = started.monitor

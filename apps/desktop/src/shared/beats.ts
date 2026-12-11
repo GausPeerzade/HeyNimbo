@@ -48,6 +48,9 @@ export interface ImageSize {
 }
 
 const MAX_TEXT = 80
+/** Follow-up questions offered after an answer, and the most characters each may have. */
+export const MAX_SUGGESTIONS = 3
+export const MAX_SUGGESTION_LENGTH = 60
 const MAX_CURVE_POINTS = 24
 const MAX_DOT_RADIUS = 30
 
@@ -165,6 +168,8 @@ export class BeatParser {
   private readonly models = new ModelRegistry()
   private atLineStart = true
   private markLine: string | undefined
+  /** Follow-up questions from `@next "…"` lines, in order; never spoken or drawn. */
+  readonly suggestions: string[] = []
 
   /** `onCommand` sees each accepted command as its line ends, before its sentence does;
    *  `onDrop` sees each command line that was not accepted. */
@@ -209,6 +214,7 @@ export class BeatParser {
   }
 
   private endMarkLine(): void {
+    if (this.acceptSuggestion(this.markLine ?? '')) { this.markLine = undefined; return }
     const mark = parseMark(this.markLine ?? '', this.image)
     const modelCommand = mark && ['model', 'part', 'move', 'cut', 'tag'].includes(mark.kind)
     let accepted = false
@@ -228,6 +234,18 @@ export class BeatParser {
     }
     if (!accepted) this.onDrop?.(this.markLine ?? '')
     this.markLine = undefined
+  }
+
+  /** True when the line is an `@next` suggestion, whether or not it was kept. */
+  private acceptSuggestion(line: string): boolean {
+    const match = /^@next\s+"([^"\n]*)"\s*$/.exec(line.trim())
+    if (!match) return false
+    const text = match[1]!.trim().replace(/\s+/g, ' ')
+    const fits = text.length > 0 && Array.from(text).length <= MAX_SUGGESTION_LENGTH
+    const repeat = this.suggestions.some(kept => kept.toLowerCase() === text.toLowerCase())
+    if (fits && !repeat && this.suggestions.length < MAX_SUGGESTIONS) this.suggestions.push(text)
+    else this.onDrop?.(line)
+    return true
   }
 
   private beat(sentence?: string): Beat {

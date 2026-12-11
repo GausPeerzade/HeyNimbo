@@ -1,5 +1,5 @@
 import type { HistoryTurn } from '../shared/app'
-import { element } from './app-dom'
+import { button, element } from './app-dom'
 import { sceneThumbnail } from './scene-thumbnail'
 
 interface TurnNodes {
@@ -12,6 +12,8 @@ interface TurnNodes {
   drawingBeats: number
   steps?: HTMLElement
   stepsKey: string
+  followUps?: HTMLElement
+  followUpsKey: string
 }
 const time = (date: number): string => new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(date)
 function setText(node: HTMLElement, text: string): void { if (node.textContent !== text) node.textContent = text }
@@ -19,7 +21,8 @@ function setText(node: HTMLElement, text: string): void { if (node.textContent !
 /** Stable message nodes preserve selection and old drawing geometry while streaming. */
 export class TurnTranscript {
   private readonly nodes = new Map<string, TurnNodes>()
-  constructor(private readonly container: HTMLElement) {}
+  /** `ask` sends a follow-up question; without it no follow-ups are offered. */
+  constructor(private readonly container: HTMLElement, private readonly ask?: (question: string) => void) {}
   clear(): void { for (const view of this.nodes.values()) view.section.remove(); this.nodes.clear() }
   render(turns: HistoryTurn[], activeId: string | null): void {
     const live = new Set(turns.map(turn => turn.id))
@@ -28,7 +31,7 @@ export class TurnTranscript {
       let view = this.nodes.get(turn.id)
       if (!view) {
         const section = element('section', 'turn'); section.id = `turn-${turn.id}`
-        view = { section, question: element('h2', 'question'), meta: element('p', 'turn-meta'), answer: element('p', 'answer'), state: element('p', 'turn-state'), drawingBeats: -1, stepsKey: '' }
+        view = { section, question: element('h2', 'question'), meta: element('p', 'turn-meta'), answer: element('p', 'answer'), state: element('p', 'turn-state'), drawingBeats: -1, stepsKey: '', followUpsKey: '' }
         section.append(view.question, view.meta, view.answer, view.state)
         this.nodes.set(turn.id, view)
       }
@@ -56,6 +59,19 @@ export class TurnTranscript {
           view.section.insertBefore(view.steps, view.answer)
         }
         view.stepsKey = stepsKey
+      }
+      // Follow-ups are offered on the newest finished answer only, and go away while another is being answered.
+      const latest = index === turns.length - 1 && !activeId && turn.state === 'complete'
+      const followUps = latest && this.ask ? turn.scene.suggestions ?? [] : [], followUpsKey = JSON.stringify(followUps)
+      if (view.followUpsKey !== followUpsKey) {
+        view.followUps?.remove(); view.followUps = undefined
+        if (followUps.length) {
+          view.followUps = element('div', 'follow-ups')
+          view.followUps.setAttribute('role', 'group'); view.followUps.setAttribute('aria-label', 'Suggested follow-up questions')
+          view.followUps.append(...followUps.map(text => button(text, () => this.ask?.(text), 'follow-up')))
+          view.section.append(view.followUps)
+        }
+        view.followUpsKey = followUpsKey
       }
       if (this.container.children[index] !== view.section) this.container.insertBefore(view.section, this.container.children[index] ?? null)
     }

@@ -41,6 +41,7 @@ Drawing well (plan it silently while you speak your first sentence; never write 
 - Make it read as the real thing: correct proportions, closed outlines (a curve ends where it starts), and parts that touch where they connect (fins meet the body, a roof sits on its walls).
 - Diagrams: place items on a simple grid or circle with even spacing. Arrows run from the edge of one item to the edge of the next, never through other items. Each label sits just outside the thing it names and never on a line.
 - @text X Y writes handwriting about 26px tall and 12px per character, with X its left edge and Y its baseline: to center words under something, start them half their width to the left. Name the parts of a sketch with @label, whose leader line points at the part, rather than loose @text.
+When there is a natural next step, end with up to three lines @next "words": short follow-up questions the user would likely ask next, written in their voice ("Show me where that setting is"), each under 60 characters. They become buttons after you finish and are never spoken, so the answer must make sense without them. Skip them for small talk or when the answer is complete on its own. They are allowed even without a screenshot.
 Without a screenshot, never point at or mark screen contents; only draw cards, sketches and models in open space.`
 
 /** The agent's half of the prompt: one agent decides per request whether to just answer or to use tools. */
