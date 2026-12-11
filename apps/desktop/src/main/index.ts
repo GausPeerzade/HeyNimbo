@@ -38,6 +38,19 @@ const TAP_LABELS: Partial<Record<GestureMessage['action'], string>> = {
 
 /** Routes gestures: talk goes to the voice session (once a key is set up); the
  *  other actions still only show in the notch until they are built. */
+/** One press of push-to-talk, from the global shortcut or Home's microphone button. */
+function holdToTalk(session: TalkSession, overlays: OverlayManager, phase: 'start' | 'end' | 'cancel'): void {
+  if (phase === 'start') {
+    // A new question replaces whatever the last answer was still drawing.
+    overlays.clear()
+    overlays.listen(true)
+    return session.holdStarted()
+  }
+  overlays.listen(false)
+  overlays.clear()
+  return phase === 'end' ? session.holdEnded() : session.holdCancelled()
+}
+
 function createGesturePresenter(
   notch: BrowserWindow,
   overlays: OverlayManager,
@@ -53,15 +66,7 @@ function createGesturePresenter(
     if (message.action === 'talk') {
       const session = talk()
       if (!session || session.voiceAvailable === false) return show({ kind: 'active', label: session?.voiceUnavailableReason ?? 'Voice unavailable. Open Settings → Voice.' })
-      if (message.phase === 'started') {
-        // A new question replaces whatever the last answer was still drawing.
-        overlays.clear()
-        overlays.listen(true)
-        return session.holdStarted()
-      }
-      overlays.listen(false)
-      overlays.clear()
-      return message.phase === 'ended' ? session.holdEnded() : session.holdCancelled()
+      return holdToTalk(session, overlays, message.phase === 'started' ? 'start' : message.phase === 'ended' ? 'end' : 'cancel')
     }
     switch (message.phase) {
       case 'started':
@@ -179,6 +184,10 @@ if (ownsInstance) app.whenReady().then(async () => {
       overlays.clear(); return talk.askText(question)
     },
     stop: () => { talk?.holdCancelled(); overlays.listen(false); overlays.clear() },
+    hold: phase => {
+      if (!talk || !talk.voiceAvailable) { if (phase === 'start') throw new Error(talk?.voiceUnavailableReason ?? 'The voice connection is not ready. Try again.'); return }
+      holdToTalk(talk, overlays, phase)
+    },
     clear: () => { talk?.holdCancelled(); overlays.listen(false); overlays.clear() },
     replaceKey: () => openSetupWindow(request => connections.request(request, { selectSavedProvider: true })),
     connectionRequest: request => connections.request(request),

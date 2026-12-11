@@ -24,6 +24,10 @@ export function parseAppRequest(value: unknown): AppRequest {
       shape(input, ['id', 'turnId']); return { kind: 'open', id: optionalID(input.id), turnId: optionalID(input.turnId) }
     case 'ask':
       shape(input, ['question']); return { kind: 'ask', question: text(input.question, 16000) }
+    case 'hold':
+      shape(input, ['phase'])
+      if (input.phase !== 'start' && input.phase !== 'end' && input.phase !== 'cancel') throw new Error('Invalid hold phase.')
+      return { kind: 'hold', phase: input.phase }
     case 'search':
       shape(input, ['query']); return { kind: 'search', query: text(input.query, 500, false) }
     case 'contextMenu':
