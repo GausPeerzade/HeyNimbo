@@ -2,9 +2,9 @@ import type { ScreenCaptures } from '@heynimbo/native'
 import { BeatParser, type Beat, type Mark } from '../../shared/beats'
 import type { VoiceCommand, VoiceEvent } from '../../shared/ipc'
 import type { CaptureSpace } from '../overlay-geometry'
-import type { DrawingScene } from '../../shared/app'
+import type { AnswerStyle, DrawingScene } from '../../shared/app'
 import type { ConversationController } from '../conversations'
-import { AGENT_INSTRUCTIONS, INSTRUCTIONS, turnNote, type Exchange, type Screenshot } from './brain'
+import { AGENT_INSTRUCTIONS, INSTRUCTIONS, styleNote, turnNote, type Exchange, type Screenshot } from './brain'
 import type { NimboAgent } from '../agent/engine'
 import type { designModel } from '../agent/designer'
 import type { AnswerConnection } from '../answer-provider'
@@ -38,6 +38,8 @@ export interface TalkDeps {
   capture: () => Promise<ScreenCaptures | undefined>
   /** OpenAI rejected the voice key; the next turn should use the Mac's own speech. */
   onVoiceKeyRejected?: () => void
+  /** The owner's preferences, read at the start of every answer. */
+  preferences?: () => { answerStyle?: AnswerStyle }
   /** A label while busy, or undefined to return the notch to rest. */
   onStatus: (label: string | undefined) => void
   /** The display to draw on when no screenshot exists (Screen Recording off or capture failed). */
@@ -269,6 +271,7 @@ export class TalkSession {
       }
     })
     let speech: Promise<void> = Promise.resolve()
+    const preferences = this.deps.preferences?.() ?? {}
     let lineNumber = 0
     let answer = ''
     const save = (): void => {
@@ -306,7 +309,7 @@ export class TalkSession {
     for await (const delta of this.deps.agent.answer({
       conversationId: turn.conversationId ?? `turn-${turn.id}`,
       connection: turn.connection,
-      instructions: INSTRUCTIONS + AGENT_INSTRUCTIONS,
+      instructions: INSTRUCTIONS + AGENT_INSTRUCTIONS + styleNote(preferences.answerStyle),
       question,
       note: turnNote(screenshot, canvas, vision),
       screenshot,
