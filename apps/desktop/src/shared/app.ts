@@ -3,12 +3,16 @@ import type { ConnectionSettings, ConnectionSnapshot, ConnectionRequest } from '
 
 export type Retention = 0 | 7 | 30 | 90 | 'forever'
 export type SpeakingVoice = 'marin' | 'cedar' | 'alloy' | 'coral'
+/** How much HeyNimbo says per answer; added to the answer instructions. */
+export type AnswerStyle = 'brief' | 'balanced' | 'detailed'
+export const ANSWER_STYLES: readonly AnswerStyle[] = ['brief', 'balanced', 'detailed']
 export interface AppSettings {
   openAtLogin: boolean
   showMenuBar: boolean
   showNotch: boolean
   voice: SpeakingVoice
   muted: boolean
+  answerStyle: AnswerStyle
   saveHistory: boolean
   retention: Retention
   connection?: ConnectionSettings

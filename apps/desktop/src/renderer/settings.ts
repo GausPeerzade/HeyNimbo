@@ -37,7 +37,7 @@ function toggle(key: 'openAtLogin' | 'showMenuBar' | 'showNotch' | 'muted' | 'sa
   input.type = 'checkbox'; input.name = key; input.id = key; input.checked = Boolean(snapshot?.settings[key]); input.onchange = () => { void update({ [key]: input.checked }) }
   row.append(text, input); groupTarget.append(row)
 }
-function select<T extends 'voice' | 'retention'>(key: T, label: string, options: Array<[string, AppSettings[T]]>): void {
+function select<T extends 'voice' | 'retention' | 'answerStyle'>(key: T, label: string, options: Array<[string, AppSettings[T]]>): void {
   const row = element('label', 'row'), input = element('select')
   input.name = key; input.id = key
   for (const [text, value] of options) { const option = element('option', '', text); option.value = String(value); option.selected = value === snapshot?.settings[key]; input.append(option) }
@@ -100,6 +100,9 @@ function render(): void {
         fields.append(allow)
       }
       group(); permissionRow('microphone', 'Microphone')
+      group('Answers')
+      select('answerStyle', 'Answer length', [['Brief', 'brief'], ['Balanced', 'balanced'], ['Detailed', 'detailed']])
+      explanation('Asking for more or less in a question still works for that answer.')
       break
     }
     case 'History & privacy':

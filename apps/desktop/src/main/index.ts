@@ -115,6 +115,7 @@ function startTalking(key: string | undefined, agent: NimboAgent, notch: Browser
     capture: captureCursorDisplay,
     pointing: { trail: () => overlays.takeTrail(), closeUp: captureCloseUp, captureAt: captureDisplayAt },
     canvas: cursorCanvas,
+    preferences: () => ({ answerStyle: shell.settings.get().answerStyle }),
     onStatus: (label) => { shell.setStatus(label); sendNotchStatus(notch, label ? { kind: 'active', label } : restingStatus()) },
     drawing: {
       draw: (marks, durationMs, space) => overlays.drawBeat(marks, durationMs, space),
