@@ -96,7 +96,8 @@ function render(s: AppSnapshot): void {
   // A text-only model is the one case worth saying: it cannot see or draw.
   const textOnly = s.connection?.answerVision === false
   question.placeholder = textOnly ? 'Ask anything…' : 'Ask about your screen…'
-  document.getElementById('speak-hint')!.textContent = textOnly ? 'This model can’t see your screen' : 'Hold Control + Option to speak'
+  if (!holding) document.getElementById('speak-hint')!.textContent = textOnly ? 'This model can’t see your screen' : 'Hold Control + Option to speak'
+  talk.hidden = !s.keyPresent || !s.connection || s.connection.voice === 'unavailable'
   document.getElementById('feedback')!.textContent = s.status
   document.getElementById('saving')!.textContent = !s.saved ? 'Not saved' : s.settings.retention === 'forever' ? '' : `Kept ${s.settings.retention} days`
 }
@@ -131,13 +132,42 @@ for (const id of ['new', 'new-top']) document.getElementById(id)!.onclick = () =
 document.getElementById('new-top')!.append(icon('plus'))
 document.getElementById('toggle')!.append(icon('sidebar'))
 document.getElementById('send')!.append(icon('send'))
+/** Hold to speak, like holding Control + Option: press to listen, release to ask, Escape or leaving cancels. */
+const talk = document.getElementById('talk') as HTMLButtonElement
+talk.append(icon('voice'))
+let holding: 'pointer' | 'key' | undefined
+function startHold(by: 'pointer' | 'key'): void {
+  if (holding) return
+  holding = by
+  talk.classList.add('holding'); talk.setAttribute('aria-pressed', 'true')
+  document.getElementById('speak-hint')!.textContent = 'Listening… release to ask'
+  void request({ kind: 'hold', phase: 'start' })
+}
+function endHold(phase: 'end' | 'cancel'): void {
+  if (!holding) return
+  holding = undefined
+  talk.classList.remove('holding'); talk.setAttribute('aria-pressed', 'false')
+  if (snapshot) render(snapshot)
+  void request({ kind: 'hold', phase })
+}
+talk.addEventListener('pointerdown', event => { if (event.button !== 0) return; event.preventDefault(); talk.setPointerCapture(event.pointerId); startHold('pointer') })
+talk.addEventListener('pointerup', () => { if (holding === 'pointer') endHold('end') })
+talk.addEventListener('pointercancel', () => { if (holding === 'pointer') endHold('cancel') })
+talk.addEventListener('lostpointercapture', () => { if (holding === 'pointer') endHold('end') })
+talk.addEventListener('keydown', event => {
+  if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) { event.preventDefault(); startHold('key') }
+  else if (event.key === 'Escape' && holding) { event.preventDefault(); event.stopPropagation(); endHold('cancel') }
+})
+talk.addEventListener('keyup', event => { if ((event.key === ' ' || event.key === 'Enter') && holding === 'key') { event.preventDefault(); endHold('end') } })
+talk.addEventListener('blur', () => endHold('cancel'))
+talk.addEventListener('contextmenu', event => event.preventDefault())
 document.getElementById('toggle')!.onclick = () => { document.body.classList.toggle(innerWidth <= 800 ? 'sidebar-open' : 'sidebar-hidden') }
 document.getElementById('settings')!.onclick = () => { void request({ kind: 'settings' }) }
 document.getElementById('stop')!.onclick = () => { void request({ kind: 'stop' }) }
 renameForm.onsubmit = event => { event.preventDefault(); void request({ kind: 'rename', id: renameId, title: rename.value }); renameForm.hidden = true; title.hidden = false }
 document.onkeydown = event => {
   if ((event.metaKey || event.ctrlKey) && event.key === 'f') { event.preventDefault(); document.body.classList.remove('sidebar-hidden'); document.body.classList.add('sidebar-open'); search.focus() }
-  if (event.key === 'Escape') {
+  if (event.key === 'Escape' && !event.defaultPrevented) {
     if (snapshot?.busy) void request({ kind: 'stop' })
     else if (!renameForm.hidden) { renameForm.hidden = true; title.hidden = false; question.focus() }
     else if (search.value) { clearSearch(); question.focus() }

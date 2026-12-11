@@ -60,6 +60,7 @@ export type AppRequest =
   | { kind: 'open'; id?: string; turnId?: string }
   | { kind: 'ask'; question: string }
   | { kind: 'stop' }
+  | { kind: 'hold'; phase: 'start' | 'end' | 'cancel' }
   | { kind: 'search'; query: string }
   | { kind: 'contextMenu'; id: string }
   | { kind: 'rename'; id: string; title: string }

@@ -16,6 +16,8 @@ import { ensureScreenCaptureAccess } from './capture'
 export interface ShellActions {
   ask(question: string): { accepted: true }
   stop(): void
+  /** Home's hold-to-talk button: the same as holding the push-to-talk shortcut. */
+  hold?(phase: 'start' | 'end' | 'cancel'): void
   clear(): void
   replaceKey(): void
   settingsChanged(settings: AppSettings, previous: AppSettings): void
@@ -180,6 +182,7 @@ export class AppShell {
         if (!this.keyPresent) { this.status = 'Choose an answer connection in Settings → Connection to ask a question.'; this.publish(); return }
         return this.actions.ask(request.question.trim())
       case 'stop': this.actions.stop(); return
+      case 'hold': this.actions.hold?.(request.phase); return
       case 'settings': this.openSettings(request.category); return
       case 'search': return this.conversations.search(request.query)
       case 'rename': this.conversations.rename(request.id, request.title); return
