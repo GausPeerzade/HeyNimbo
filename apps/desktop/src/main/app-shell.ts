@@ -18,6 +18,8 @@ export interface ShellActions {
   stop(): void
   /** Home's hold-to-talk button: the same as holding the push-to-talk shortcut. */
   hold?(phase: 'start' | 'end' | 'cancel'): void
+  /** Saves a pasted image where the agent can read it and returns its path. */
+  saveAttachment?(name: string, data: Uint8Array): string
   clear(): void
   replaceKey(): void
   settingsChanged(settings: AppSettings, previous: AppSettings): void
@@ -183,6 +185,9 @@ export class AppShell {
         return this.actions.ask(request.question.trim())
       case 'stop': this.actions.stop(); return
       case 'hold': this.actions.hold?.(request.phase); return
+      case 'saveAttachment':
+        if (!this.actions.saveAttachment) throw new Error('Pasting images is not available.')
+        return { path: this.actions.saveAttachment(request.name, request.data) }
       case 'settings': this.openSettings(request.category); return
       case 'search': return this.conversations.search(request.query)
       case 'rename': this.conversations.rename(request.id, request.title); return

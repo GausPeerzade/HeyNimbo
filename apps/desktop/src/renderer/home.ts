@@ -85,6 +85,7 @@ function syncComposer(s: AppSnapshot): void {
   if (composerId) drafts.set(composerId, question.value)
   question.value = drafts.get(s.currentId ?? '') ?? ''
   composerId = s.currentId
+  attachments = []; renderAttachments()
 }
 function render(s: AppSnapshot): void {
   snapshot = s
@@ -118,13 +119,62 @@ const conversationSearch = new ConversationSearch(
 function clearSearch(): void { search.value = ''; conversationSearch.changed() }
 search.oninput = () => conversationSearch.changed()
 question.oninput = () => { drafts.set(composerId ?? '', question.value) }
+/** Files to send with the next question, by path; the agent reads them with its file tools. */
+let attachments: string[] = []
+const MAX_ATTACHMENTS = 8
+const attachmentList = document.getElementById('attachments')!
+function renderAttachments(): void {
+  attachmentList.replaceChildren(...attachments.map(path => {
+    const name = path.split('/').pop() || path
+    const item = element('li', 'attachment'), label = element('span', 'attachment-name', name)
+    label.title = path
+    const remove = button('×', () => { attachments = attachments.filter(other => other !== path); renderAttachments(); question.focus() }, 'attachment-remove')
+    remove.setAttribute('aria-label', `Remove ${name}`)
+    item.append(label, remove)
+    return item
+  }))
+  attachmentList.hidden = attachments.length === 0
+}
+/** Dropped or pasted files attach by path; a pasted PNG or JPEG with no file is saved first. */
+async function attachFiles(files: File[]): Promise<void> {
+  const paths: string[] = []
+  for (const file of files) {
+    const path = window.heynimboApp.pathForFile(file)
+    if (path) { paths.push(path); continue }
+    if (!/^image\/(png|jpeg)$/.test(file.type)) continue
+    const saved = await request({ kind: 'saveAttachment', name: file.name, data: new Uint8Array(await file.arrayBuffer()) })
+    if (saved && typeof saved === 'object' && 'path' in saved && typeof saved.path === 'string') paths.push(saved.path)
+  }
+  for (const path of paths) if (!attachments.includes(path) && attachments.length < MAX_ATTACHMENTS) attachments.push(path)
+  if (paths.length > MAX_ATTACHMENTS) document.getElementById('feedback')!.textContent = `Up to ${MAX_ATTACHMENTS} files can be attached to one question.`
+  renderAttachments()
+}
+const withAttachments = (value: string, files: string[]): string => files.length ? `${value.trimEnd()}\n\nAttached files:\n${files.map(path => `- ${path}`).join('\n')}` : value
+const composerArea = document.querySelector('.composer-area') as HTMLElement
+const carriesFiles = (event: DragEvent): boolean => Boolean(event.dataTransfer?.types.includes('Files'))
+// The whole window takes a drop, so a file never opens in place of Home.
+window.addEventListener('dragover', event => { if (!carriesFiles(event)) return; event.preventDefault(); event.dataTransfer!.dropEffect = 'copy'; composerArea.classList.add('dropping') })
+window.addEventListener('dragleave', event => { if (!event.relatedTarget) composerArea.classList.remove('dropping') })
+window.addEventListener('drop', event => {
+  if (!carriesFiles(event)) return
+  event.preventDefault(); composerArea.classList.remove('dropping')
+  void attachFiles([...event.dataTransfer!.files]); question.focus()
+})
+question.addEventListener('paste', event => {
+  const files = [...(event.clipboardData?.files ?? [])]
+  if (!files.length) return
+  event.preventDefault(); void attachFiles(files)
+})
 async function ask(): Promise<void> {
   // Send exactly what is visible, for the conversation it belongs to.
-  const value = question.value, conversation = composerId
+  const value = question.value, conversation = composerId, files = [...attachments]
   if (snapshot?.busy || !value.trim()) return
-  const result = await request({ kind: 'ask', question: value })
+  const result = await request({ kind: 'ask', question: withAttachments(value, files) })
   // Clear only the composer that still shows the sent question in the conversation it was sent from.
-  if (result && typeof result === 'object' && 'accepted' in result && result.accepted) { if (composerId === conversation && question.value === value) question.value = ''; drafts.delete(conversation ?? '') }
+  if (result && typeof result === 'object' && 'accepted' in result && result.accepted) {
+    if (composerId === conversation && question.value === value) { question.value = ''; attachments = attachments.filter(path => !files.includes(path)); renderAttachments() }
+    drafts.delete(conversation ?? '')
+  }
 }
 document.getElementById('composer')!.onsubmit = event => { event.preventDefault(); void ask() }
 question.onkeydown = event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); void ask() } }
