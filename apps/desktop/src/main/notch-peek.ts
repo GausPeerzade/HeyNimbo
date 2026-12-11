@@ -3,10 +3,12 @@ import { AppChannels, type AppSnapshot } from '../shared/app'
 import { parseNotchEvent } from './app-requests'
 import { isPageSender } from './page-security'
 import type { AppShell } from './app-shell'
+import { UnreadTracker } from './unread'
 
 /** The peek remains passive; Escape is registered only during its disclosure. */
 export class NotchPeek {
   private escapeRegistered = false
+  private readonly unread = new UnreadTracker()
   constructor(private readonly window: BrowserWindow, private readonly shell: AppShell, private readonly preview = false) {
     ipcMain.on(AppChannels.notch, this.receive)
     window.webContents.on('did-finish-load', () => this.publish(shell.snapshot()))
@@ -30,7 +32,7 @@ export class NotchPeek {
           if (!this.escapeRegistered) console.warn('[peek] Escape is unavailable; move the pointer away to dismiss.')
         } else if (!payload.expanded) this.releaseEscape()
         return
-      case 'home': this.dismiss(); this.shell.openHome(payload.id); return
+      case 'home': this.dismiss(); this.unread.seen(); this.shell.openHome(payload.id); return
       case 'new': this.dismiss(); this.shell.newConversation(); return
       case 'stop': this.shellStop(); return
     }
@@ -41,8 +43,11 @@ export class NotchPeek {
   }
   publish(snapshot: AppSnapshot): void {
     if (!snapshot.settings.showNotch) this.dismiss()
+    const unread = this.unread.update(snapshot, this.shell.homeFocused)
+    // The peek gets only the answer in progress, for its live steps, and the three newest conversations.
     if (!this.window.isDestroyed()) this.window.webContents.send(AppChannels.snapshot, {
-      ...snapshot, turns: [], conversations: [...snapshot.conversations].sort((a, b) => b.updated - a.updated).slice(0, 3),
+      ...snapshot, unread, turns: snapshot.turns.filter(turn => turn.id === snapshot.activeTurnId),
+      conversations: [...snapshot.conversations].sort((a, b) => b.updated - a.updated).slice(0, 3),
     })
   }
   private readonly resetNative = (): void => {

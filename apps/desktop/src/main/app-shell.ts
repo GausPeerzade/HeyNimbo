@@ -111,6 +111,8 @@ export class AppShell {
       this.home = window
       window.on('close', () => { if (!window.isFullScreen()) this.settings.set({ ...this.settings.get(), homeBounds: window.getNormalBounds() }) })
       window.on('closed', () => { this.home = undefined })
+      // The notch's unread dot clears as soon as Home comes to the front.
+      window.on('focus', () => this.publish())
       window.once('ready-to-show', () => { if (!this.preview) present(window) })
       window.webContents.once('did-finish-load', () => { if (window.isDestroyed()) return; this.publish(); if (turnId) window.webContents.send(AppChannels.navigate, { turnId }) })
       void loadPage(window, 'home')
@@ -137,6 +139,8 @@ export class AppShell {
     }
     return this.preferences
   }
+  /** True while Home is the window in front. */
+  get homeFocused(): boolean { return Boolean(this.home && !this.home.isDestroyed() && this.home.isFocused()) }
   stop(): void { this.actions.stop() }
   newConversation(): void { this.actions.stop(); this.conversations.newConversation(); this.openHome() }
   private installMenu(): void {

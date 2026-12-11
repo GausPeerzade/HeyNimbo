@@ -51,6 +51,8 @@ export interface AppSnapshot {
   status: string; settings: AppSettings; keyPresent: boolean; version: string; saved: boolean
   connection?: ConnectionSnapshot
   permissions: Record<'microphone' | 'screen' | 'input', string>
+  /** Notch only: an answer is waiting in Home that the owner has not seen. */
+  unread?: boolean
 }
 export type AppRequest =
   | { kind: 'snapshot' }

@@ -9,6 +9,8 @@ const peek = document.getElementById('peek')!
 const label = document.getElementById('label')!
 const mark = document.getElementById('mark') as HTMLImageElement
 let currentStatus = 'Ready when you are'
+let lastStatus: NotchStatus = { kind: 'idle' }, unread = false
+const dot = document.getElementById('dot')!
 let enterTimer: ReturnType<typeof setTimeout>, leaveTimer: ReturnType<typeof setTimeout>, suppressed = false
 const theme = matchMedia('(prefers-color-scheme: dark)')
 const updateMark = () => { mark.src = theme.matches ? darkLogo : logo }
@@ -27,13 +29,22 @@ function dismiss(): void {
   window.heynimbo.sendNotchEvent({ kind: 'hover', over: false })
 }
 function render(status: NotchStatus): void {
+  lastStatus = status
   pill.className = `pill ${status.kind}`
-  label.textContent = status.kind === 'idle' ? 'HeyNimbo' : status.kind === 'active' ? status.label : status.permission === 'inputMonitoring' ? 'Input Monitoring needed' : 'Screen Recording needed'
+  label.textContent = status.kind === 'idle' ? (unread ? 'Answer ready' : 'HeyNimbo') : status.kind === 'active' ? status.label : status.permission === 'inputMonitoring' ? 'Input Monitoring needed' : 'Screen Recording needed'
+  dot.hidden = !(status.kind === 'active' || (status.kind === 'idle' && unread))
+  pill.setAttribute('aria-label', status.kind === 'idle' && unread ? 'Open HeyNimbo Home, an answer is ready' : 'Open HeyNimbo Home')
   currentStatus = status.kind === 'idle' ? 'Ready' : label.textContent
   document.getElementById('peek-status')!.textContent = currentStatus
 }
 function renderPeek(snapshot: AppSnapshot): void {
-  document.getElementById('peek-status')!.textContent = snapshot.status || currentStatus
+  if (Boolean(snapshot.unread) !== unread) { unread = Boolean(snapshot.unread); render(lastStatus) }
+  document.getElementById('peek-status')!.textContent = snapshot.status || (unread ? 'An answer is ready in Home' : currentStatus)
+  // The answer in progress lists its steps live: searches, reads, edits and commands.
+  const progress = document.getElementById('progress')!
+  const steps = snapshot.turns.find(turn => turn.id === snapshot.activeTurnId)?.scene.steps ?? []
+  progress.replaceChildren(...steps.slice(-5).map(step => { const item = document.createElement('li'); item.className = step.state; item.textContent = step.label; return item }))
+  progress.hidden = steps.length === 0
   document.getElementById('stop')!.hidden = !snapshot.busy
   const recent = document.getElementById('recent')!; recent.replaceChildren()
   document.getElementById('recent-empty')!.hidden = snapshot.conversations.length > 0
