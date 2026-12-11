@@ -39,7 +39,7 @@ export interface TalkDeps {
   /** OpenAI rejected the voice key; the next turn should use the Mac's own speech. */
   onVoiceKeyRejected?: () => void
   /** The owner's preferences, read at the start of every answer. */
-  preferences?: () => { answerStyle?: AnswerStyle }
+  preferences?: () => { answerStyle?: AnswerStyle; speechRate?: number }
   /** A label while busy, or undefined to return the notch to rest. */
   onStatus: (label: string | undefined) => void
   /** The display to draw on when no screenshot exists (Screen Recording off or capture failed). */
@@ -272,6 +272,7 @@ export class TalkSession {
     })
     let speech: Promise<void> = Promise.resolve()
     const preferences = this.deps.preferences?.() ?? {}
+    const rate = preferences.speechRate ?? 1
     let lineNumber = 0
     let answer = ''
     const save = (): void => {
@@ -293,7 +294,7 @@ export class TalkSession {
       if (!turn.marks.has('first line')) this.mark(turn, 'first line')
       const line = ++lineNumber
       const words = sentence.split(/\s+/).length
-      if (marks.length) turn.lines.set(line, { marks, durationMs: Math.max(800, (words / WORDS_PER_SECOND) * 1000) })
+      if (marks.length) turn.lines.set(line, { marks, durationMs: Math.max(800, (words / (WORDS_PER_SECOND * rate)) * 1000) })
       speech = speech.then(() =>
         turn.abort.signal.aborted
           ? undefined

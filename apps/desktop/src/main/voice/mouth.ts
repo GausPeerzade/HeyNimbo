@@ -29,6 +29,8 @@ export class Mouth {
     private readonly key: string,
     private readonly voice = 'marin',
     private readonly connect: SocketFactory = openSocket,
+    /** Speaking rate; the Realtime API accepts 0.25 to 1.5. */
+    private readonly speed = 1,
   ) {}
 
   warm(): void {
@@ -101,7 +103,7 @@ export class Mouth {
         type: 'realtime',
         output_modalities: ['audio'],
         instructions: VOICE_INSTRUCTIONS,
-        audio: { output: { format: { type: 'audio/pcm', rate: 24_000 }, voice: this.voice } },
+        audio: { output: { format: { type: 'audio/pcm', rate: 24_000 }, voice: this.voice, ...(this.speed !== 1 && { speed: Math.min(1.5, Math.max(0.25, this.speed)) }) } },
       },
     })
     return this.socket

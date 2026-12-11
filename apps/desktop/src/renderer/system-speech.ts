@@ -1,6 +1,6 @@
 import type { VoiceEvent } from '../shared/ipc'
 
-type Sentence = { line: number; text: string; language?: string }
+type Sentence = { line: number; text: string; language?: string; rate?: number }
 
 export function bestSystemVoice(voices: SpeechSynthesisVoice[], language: string): SpeechSynthesisVoice | undefined {
   const lang = language.replaceAll('_', '-').toLowerCase(), base = lang.split('-')[0]
@@ -82,6 +82,8 @@ export class SystemSpeech {
     const utterance = this.utterance(sentence.text)
     const voice = bestSystemVoice(voices, sentence.language ?? this.defaultLanguage)
     if (voice) { utterance.voice = voice; utterance.lang = voice.lang }
+    // The owner's speaking rate from Settings → Voice; out-of-range values fall back to normal.
+    if (typeof sentence.rate === 'number' && sentence.rate >= 0.5 && sentence.rate <= 2) utterance.rate = sentence.rate
     const current = { sentence, utterance, started: false }, generation = this.generation
     this.current = current
     const live = (): boolean => generation === this.generation && this.current === current

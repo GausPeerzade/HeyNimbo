@@ -2,10 +2,10 @@ import { chmodSync, closeSync, fsyncSync, mkdirSync, openSync, readFileSync, ren
 import { dirname } from 'node:path'
 import { defaultConnectionSettings } from '../shared/providers'
 import { parseConnectionSettings } from './provider-settings'
-import { ANSWER_STYLES, type AppSettings } from '../shared/app'
+import { ANSWER_STYLES, SPEECH_RATES, type AppSettings } from '../shared/app'
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  openAtLogin: false, showMenuBar: true, showNotch: true, voice: 'marin', muted: false, answerStyle: 'balanced', saveHistory: true, retention: 30, connection: defaultConnectionSettings(),
+  openAtLogin: false, showMenuBar: true, showNotch: true, voice: 'marin', muted: false, speechRate: 1, answerStyle: 'balanced', saveHistory: true, retention: 30, connection: defaultConnectionSettings(),
 }
 
 /** File loads may omit fields; live updates must contain a complete valid value. */
@@ -13,7 +13,7 @@ export function parseSettings(value: unknown, complete = false): AppSettings {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid settings.')
   const input = value as Record<string, unknown>
   const result = { ...DEFAULT_SETTINGS, connection: defaultConnectionSettings() }
-  if (complete && Object.keys(input).some(key => !['openAtLogin', 'showMenuBar', 'showNotch', 'muted', 'answerStyle', 'saveHistory', 'voice', 'retention', 'homeBounds', 'connection'].includes(key))) throw new Error('Unknown setting.')
+  if (complete && Object.keys(input).some(key => !['openAtLogin', 'showMenuBar', 'showNotch', 'muted', 'speechRate', 'answerStyle', 'saveHistory', 'voice', 'retention', 'homeBounds', 'connection'].includes(key))) throw new Error('Unknown setting.')
   for (const key of ['openAtLogin', 'showMenuBar', 'showNotch', 'muted', 'saveHistory'] as const) {
     if (complete || input[key] !== undefined) {
       if (typeof input[key] !== 'boolean') throw new Error(`Invalid setting: ${key}.`)
@@ -23,6 +23,10 @@ export function parseSettings(value: unknown, complete = false): AppSettings {
   if (complete || input.voice !== undefined) {
     if (typeof input.voice !== 'string' || !['marin', 'cedar', 'alloy', 'coral'].includes(input.voice)) throw new Error('Invalid speaking voice.')
     result.voice = input.voice as AppSettings['voice']
+  }
+  if (complete || input.speechRate !== undefined) {
+    if (!SPEECH_RATES.includes(input.speechRate as AppSettings['speechRate'])) throw new Error('Invalid speech rate.')
+    result.speechRate = input.speechRate as AppSettings['speechRate']
   }
   if (complete || input.answerStyle !== undefined) {
     if (!ANSWER_STYLES.includes(input.answerStyle as AppSettings['answerStyle'])) throw new Error('Invalid answer style.')
