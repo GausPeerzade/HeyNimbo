@@ -15,6 +15,8 @@ export interface AppSettings {
   showNotch: boolean
   voice: SpeakingVoice
   muted: boolean
+  /** Show each spoken sentence as text at the bottom of the screen. */
+  captions: boolean
   speechRate: SpeechRate
   answerStyle: AnswerStyle
   saveHistory: boolean

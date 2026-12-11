@@ -13,6 +13,26 @@ import { beatBudget, sampleFlight, scheduleBeat, strokeDuration, flightDuration,
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const stage = document.getElementById('stage') as unknown as SVGSVGElement
 const clearButton = document.getElementById('clear') as HTMLButtonElement
+const captionLine = document.getElementById('caption') as HTMLParagraphElement
+/** How long a finished caption stays before it fades, so the last words can still be read. */
+const CAPTION_LINGER_MS = 1_200
+const CAPTION_FADE_MS = 220
+let captionTimer: ReturnType<typeof setTimeout> | undefined
+/** Shows the sentence being spoken; empty text lets the current one linger briefly, then fade. */
+function showCaption(text: string, linger = CAPTION_LINGER_MS): void {
+  clearTimeout(captionTimer)
+  if (text) {
+    captionLine.textContent = text
+    captionLine.classList.remove('fading')
+    captionLine.hidden = false
+    return
+  }
+  if (captionLine.hidden) return
+  captionTimer = setTimeout(() => {
+    captionLine.classList.add('fading')
+    captionTimer = setTimeout(() => { captionLine.hidden = true; captionLine.textContent = '' }, CAPTION_FADE_MS)
+  }, linger)
+}
 const scene = layer('scene')
 const cardsLayer = layer('cards', scene)
 const cardScene = new CardScene()
@@ -984,11 +1004,14 @@ function apply(command: OverlayCommand): void {
       return
     case 'offerClear':
       return offerClear()
+    case 'caption':
+      return showCaption(typeof command.text === 'string' ? command.text.slice(0, 600) : '')
     case 'listening':
       listening = command.on
       if (listening) startTrail(); else fadeTrail(TRAIL_LINGER_MS)
       return wake()
     case 'clear':
+      showCaption('', 0)
       hideClear()
       fadeStarted = undefined
       scene.setAttribute('opacity', '1')

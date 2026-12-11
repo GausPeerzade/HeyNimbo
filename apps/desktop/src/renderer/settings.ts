@@ -31,7 +31,7 @@ for (const name of categories) {
 async function update(patch: Partial<AppSettings>): Promise<void> {
   if (snapshot) await request({ kind: 'updateSettings', settings: { ...snapshot.settings, ...patch } })
 }
-function toggle(key: 'openAtLogin' | 'showMenuBar' | 'showNotch' | 'muted' | 'saveHistory', label: string, description?: string): void {
+function toggle(key: 'openAtLogin' | 'showMenuBar' | 'showNotch' | 'muted' | 'captions' | 'saveHistory', label: string, description?: string): void {
   const row = element('label', 'row'), text = element('span', '', label), input = element('input')
   if (description) text.append(element('small', '', description))
   input.type = 'checkbox'; input.name = key; input.id = key; input.checked = Boolean(snapshot?.settings[key]); input.onchange = () => { void update({ [key]: input.checked }) }
@@ -90,6 +90,7 @@ function render(): void {
       if (voice === 'OpenAI') select('voice', 'Voice', [['Marin', 'marin'], ['Cedar', 'cedar'], ['Alloy', 'alloy'], ['Coral', 'coral']])
       select('speechRate', 'Speaking speed', [['Slower', 0.75], ['Normal', 1], ['Faster', 1.25], ['Fastest', 1.5]])
       toggle('muted', 'Mute')
+      toggle('captions', 'Captions', 'Show what HeyNimbo says at the bottom of the screen.')
       if (snapshot.connection?.voiceReason) explanation(snapshot.connection.voiceReason)
       if (snapshot.connection?.needsSpeechPermission) {
         const allow = button('Allow speech recognition', () => {

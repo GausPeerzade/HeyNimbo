@@ -5,7 +5,7 @@ import { parseConnectionSettings } from './provider-settings'
 import { ANSWER_STYLES, SPEECH_RATES, type AppSettings } from '../shared/app'
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  openAtLogin: false, showMenuBar: true, showNotch: true, voice: 'marin', muted: false, speechRate: 1, answerStyle: 'balanced', saveHistory: true, retention: 30, connection: defaultConnectionSettings(),
+  openAtLogin: false, showMenuBar: true, showNotch: true, voice: 'marin', muted: false, captions: true, speechRate: 1, answerStyle: 'balanced', saveHistory: true, retention: 30, connection: defaultConnectionSettings(),
 }
 
 /** File loads may omit fields; live updates must contain a complete valid value. */
@@ -13,8 +13,8 @@ export function parseSettings(value: unknown, complete = false): AppSettings {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid settings.')
   const input = value as Record<string, unknown>
   const result = { ...DEFAULT_SETTINGS, connection: defaultConnectionSettings() }
-  if (complete && Object.keys(input).some(key => !['openAtLogin', 'showMenuBar', 'showNotch', 'muted', 'speechRate', 'answerStyle', 'saveHistory', 'voice', 'retention', 'homeBounds', 'connection'].includes(key))) throw new Error('Unknown setting.')
-  for (const key of ['openAtLogin', 'showMenuBar', 'showNotch', 'muted', 'saveHistory'] as const) {
+  if (complete && Object.keys(input).some(key => !['openAtLogin', 'showMenuBar', 'showNotch', 'muted', 'captions', 'speechRate', 'answerStyle', 'saveHistory', 'voice', 'retention', 'homeBounds', 'connection'].includes(key))) throw new Error('Unknown setting.')
+  for (const key of ['openAtLogin', 'showMenuBar', 'showNotch', 'muted', 'captions', 'saveHistory'] as const) {
     if (complete || input[key] !== undefined) {
       if (typeof input[key] !== 'boolean') throw new Error(`Invalid setting: ${key}.`)
       result[key] = input[key]
